@@ -1,0 +1,58 @@
+# ------------------ 项目与实验配置 ------------------
+project_name: "LLMFinetuner"
+experiment_name: "qwen1.5-0.5b-lora-head-classification"
+seed: 42
+
+# ------------------ 数据配置 ------------------
+data:
+  path: "./data/sample_data.csv"
+  task_type: "single_label_classification" # 传统分类任务
+  text_column: "text"
+  label_column: "label"
+
+# ------------------ 模型与分词器配置 ------------------
+model:
+  model_name_or_path: "qwen/Qwen1.5-0.5B" # 使用基础模型而非Chat模型
+  trust_remote_code: true
+
+tokenizer:
+  padding_side: "left" # 对于分类头，padding在左侧更常见
+  max_length: 256
+
+# ------------------ 微调配置 ------------------
+finetuning:
+  method: "lora" # 可选: full, lora, qlora
+
+  # LoRA 配置
+  lora_config:
+    r: 8
+    lora_alpha: 16
+    lora_dropout: 0.1
+    bias: "none"
+    task_type: "SEQ_CLS" # 任务类型为序列分类
+    target_modules:
+      - "q_proj"
+      - "v_proj"
+
+# ------------------ 训练配置 ------------------
+training:
+  output_dir: "./outputs/qwen1.5-0.5b-lora-head"
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 2
+  learning_rate: 2.0e-5
+  num_train_epochs: 5
+  lr_scheduler_type: "linear"
+  warmup_ratio: 0.1
+  logging_steps: 1
+  evaluation_strategy: "epoch" # 在每个epoch结束时评估
+  save_strategy: "epoch"
+  save_total_limit: 2
+  load_best_model_at_end: true
+  metric_for_best_model: "f1"
+  fp16: true
+  bf16: false
+
+# ------------------ 回调与监控 ------------------
+callbacks:
+  use_wandb: false
+  wandb_project: "LLMFinetuner_Experiments"

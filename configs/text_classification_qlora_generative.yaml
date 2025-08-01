@@ -1,0 +1,75 @@
+# ------------------ 项目与实验配置 ------------------
+project_name: "LLMFinetuner"
+experiment_name: "qwen1.5-0.5b-qlora-generative-classification"
+seed: 42
+
+# ------------------ 数据配置 ------------------
+data:
+  path: "./data/sample_data.csv"
+  task_type: "generative_classification" # 可选: single_label_classification, multi_label_classification, generative_classification
+  text_column: "text"
+  label_column: "label"
+  # 生成式任务需要定义标签及其描述，以便构建prompt
+  label_mapping:
+    喜悦: "表达积极、愉快的情绪"
+    厌恶: "表达反感、不喜欢的情绪"
+    悲伤: "表达伤心、难过的情绪"
+    愤怒: "表达生气、不满的情绪"
+
+# ------------------ 模型与分词器配置 ------------------
+model:
+  model_name_or_path: "qwen/Qwen1.5-0.5B-Chat"
+  trust_remote_code: true
+
+tokenizer:
+  padding_side: "right"
+  max_length: 512
+
+# ------------------ 微调配置 ------------------
+finetuning:
+  method: "qlora" # 可选: full, lora, qlora
+
+  # QLoRA量化配置
+  quantization_config:
+    load_in_4bit: true
+    bnb_4bit_quant_type: "nf4"
+    bnb_4bit_compute_dtype: "bfloat16" # torch.bfloat16
+    bnb_4bit_use_double_quant: true
+
+  # LoRA/QLoRA 配置 (当 method 为 lora 或 qlora 时生效)
+  lora_config:
+    r: 16
+    lora_alpha: 32
+    lora_dropout: 0.05
+    bias: "none"
+    task_type: "CAUSAL_LM"
+    target_modules:
+      - "q_proj"
+      - "k_proj"
+      - "v_proj"
+      - "o_proj"
+      - "gate_proj"
+      - "up_proj"
+      - "down_proj"
+
+# ------------------ 训练配置 (基于Hugging Face TrainingArguments) ------------------
+training:
+  output_dir: "./outputs/qwen1.5-0.5b-qlora-generative"
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  learning_rate: 1.0e-4
+  num_train_epochs: 3
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.1
+  logging_steps: 1
+  save_steps: 10
+  save_total_limit: 2
+  evaluation_strategy: "no" # 在这个小数据集上我们不进行中间评估
+  fp16: false # 使用bfloat16时应为false
+  bf16: true
+  remove_unused_columns: false
+
+# ------------------ 回调与监控 ------------------
+callbacks:
+  use_wandb: false
+  wandb_project: "LLMFinetuner_Experiments"
